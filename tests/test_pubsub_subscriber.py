@@ -134,7 +134,7 @@ async def test_round_trip_decision_event(
 
     service = AuditService(stub_store)
     # Override the client's app state service with our test service
-    client._transport._app.state.audit_service = service  # type: ignore[union-attr]
+    client._transport.app.state.audit_service = service  # type: ignore[union-attr]
 
     handler = AuditSubscriberHandler(service)
     await handler.handle_decision_event(SAMPLE_DECISION_PAYLOAD, {})
