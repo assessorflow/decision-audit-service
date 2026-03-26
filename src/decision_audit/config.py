@@ -22,6 +22,12 @@ class Settings:
     database_url: str
     log_level: str
 
+    # Pub/Sub ingest (CR-DAP-001): when True, the service subscribes to
+    # 3 audit topics in addition to serving REST write endpoints.
+    pubsub_ingest: bool
+    pubsub_project_id: str
+    pubsub_emulator_host: str
+
 
 def get_settings() -> Settings:
     """Create a Settings instance from the current environment."""
@@ -35,4 +41,7 @@ def get_settings() -> Settings:
         audit_adapter=adapter,
         database_url=os.getenv("DATABASE_URL", "postgresql://localhost:5432/decision_audit"),
         log_level=os.getenv("LOG_LEVEL", "INFO"),
+        pubsub_ingest=os.getenv("PUBSUB_INGEST", "false").lower() == "true",
+        pubsub_project_id=os.getenv("PUBSUB_PROJECT_ID", "assessorflow-local"),
+        pubsub_emulator_host=os.getenv("PUBSUB_EMULATOR_HOST", "localhost:18085"),
     )
