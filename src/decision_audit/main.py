@@ -14,7 +14,7 @@ from fastapi import FastAPI
 from decision_audit.adapters.stub_store import StubAuditStore
 from decision_audit.api.read_routes import router as read_router
 from decision_audit.api.write_routes import router as write_router
-from decision_audit.config import AuditAdapter, get_settings
+from decision_audit.config import AuditAdapter, Settings, get_settings
 from decision_audit.domain.services import AuditService
 from decision_audit.ports.audit_store import AuditStorePort
 
@@ -54,8 +54,22 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     service = AuditService(store)
     app.state.audit_service = service
 
-    logger.info("decision_audit_service_started", adapter=settings.audit_adapter.value)
+    # CR-DAP-001: Optionally start Pub/Sub subscribers for audit event ingestion
+    pubsub_adapter = None
+    if settings.pubsub_ingest:
+        pubsub_adapter = await _start_pubsub_ingest(service, settings)
+
+    logger.info(
+        "decision_audit_service_started",
+        adapter=settings.audit_adapter.value,
+        pubsub_ingest=settings.pubsub_ingest,
+    )
     yield
+
+    # Teardown: close Pub/Sub subscriptions
+    if pubsub_adapter is not None:
+        await pubsub_adapter.close()
+        logger.info("pubsub_subscriptions_closed")
 
     # Teardown: close Postgres pool if applicable
     from decision_audit.adapters.postgres_store import PostgresAuditStore
@@ -65,6 +79,34 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         logger.info("postgres_pool_closed")
 
     logger.info("decision_audit_service_stopped")
+
+
+async def _start_pubsub_ingest(service: AuditService, settings: Settings) -> Any:
+    """Start Pub/Sub subscribers for the 3 audit topics (CR-DAP-001)."""
+    from af_shared.adapters.real.pubsub_adapter import PubSubAdapter
+    from af_shared.contracts.audit_events import (
+        SUB_AUDIT_DECISION,
+        SUB_AUDIT_EVALUATION,
+        SUB_AUDIT_TOKEN_USAGE,
+    )
+
+    from decision_audit.subscribers.audit_subscriber import AuditSubscriberHandler
+
+    handler = AuditSubscriberHandler(service)
+    adapter = PubSubAdapter(
+        project_id=settings.pubsub_project_id,
+        emulator_host=settings.pubsub_emulator_host,
+    )
+
+    await adapter.subscribe(SUB_AUDIT_DECISION, handler.handle_decision_event)
+    await adapter.subscribe(SUB_AUDIT_TOKEN_USAGE, handler.handle_token_usage_event)
+    await adapter.subscribe(SUB_AUDIT_EVALUATION, handler.handle_evaluation_event)
+
+    logger.info(
+        "pubsub_audit_ingest_started",
+        subscriptions=[SUB_AUDIT_DECISION, SUB_AUDIT_TOKEN_USAGE, SUB_AUDIT_EVALUATION],
+    )
+    return adapter
 
 
 def create_app() -> FastAPI:
