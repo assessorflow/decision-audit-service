@@ -10,7 +10,6 @@ AC Coverage Map:
 
 from __future__ import annotations
 
-import json
 from decimal import Decimal
 from uuid import uuid4
 
@@ -18,7 +17,6 @@ import pytest
 
 from decision_audit.adapters.stub_store import StubAuditStore
 from decision_audit.domain.services import AuditService
-
 
 # ---------------------------------------------------------------------------
 # Sample Pub/Sub payloads (inner "payload" of the standard envelope)
@@ -140,7 +138,7 @@ async def test_round_trip_decision_event(
     await handler.handle_decision_event(SAMPLE_DECISION_PAYLOAD, {})
 
     # Now read via REST endpoint
-    response = await client.get(f"/api/v1/workflows/WF-SUB-001/decisions")
+    response = await client.get("/api/v1/workflows/WF-SUB-001/decisions")
     assert response.status_code == 200
     data = response.json()
     assert len(data) == 1
