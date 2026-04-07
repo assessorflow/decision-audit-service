@@ -50,8 +50,8 @@ class PostgresAuditStore(AuditStorePort):
                 workflow_id, agent_name, decision_type,
                 input_summary, output_summary, reasoning_steps,
                 confidence_score, prompt_version, model_id,
-                grounding_sources
-            ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+                grounding_sources, assessor_id
+            ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
             RETURNING id, created_at
         """
         row = await self._pool.fetchrow(
@@ -66,6 +66,7 @@ class PostgresAuditStore(AuditStorePort):
             entry.prompt_version,
             entry.model_id,
             json.dumps(entry.grounding_sources) if entry.grounding_sources is not None else None,
+            entry.assessor_id,
         )
         return row["id"], row["created_at"]  # type: ignore[index]
 
@@ -73,8 +74,8 @@ class PostgresAuditStore(AuditStorePort):
         sql = """
             INSERT INTO token_usage_ledger (
                 workflow_id, agent_name, model_id,
-                tokens_input, tokens_output, cost_usd
-            ) VALUES ($1, $2, $3, $4, $5, $6)
+                tokens_input, tokens_output, cost_usd, assessor_id
+            ) VALUES ($1, $2, $3, $4, $5, $6, $7)
             RETURNING id, created_at
         """
         row = await self._pool.fetchrow(
@@ -85,6 +86,7 @@ class PostgresAuditStore(AuditStorePort):
             entry.tokens_input,
             entry.tokens_output,
             entry.cost_usd,
+            entry.assessor_id,
         )
         return row["id"], row["created_at"]  # type: ignore[index]
 
