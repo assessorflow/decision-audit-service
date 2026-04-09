@@ -6,9 +6,8 @@ RUN groupadd --gid 1000 appuser && \
     useradd --uid 1000 --gid 1000 --shell /bin/bash appuser
 
 COPY pyproject.toml .
-RUN pip install --no-cache-dir .
-
 COPY src/ src/
+RUN pip install --no-cache-dir .
 
 USER appuser
 
