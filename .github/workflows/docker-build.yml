@@ -61,7 +61,7 @@ jobs:
           file: ./Dockerfile
           push: true
           build-args: |
-            PIP_EXTRA_INDEX_URL=https://oauth2accesstoken:${{ steps.python-token.outputs.token }}@asia-southeast1-python.pkg.dev/accessorflow/python-shared/simple/
+            PIP_EXTRA_INDEX_URL=https://oauth2accesstoken:${{ steps.python-token.outputs.token }}@${{ vars.ARTIFACT_REGISTRY_REGION }}-python.pkg.dev/${{ vars.GCP_PROJECT_ID }}/python-shared/simple/
           tags: |
             ${{ vars.ARTIFACT_REGISTRY_REGION }}-docker.pkg.dev/${{ vars.GCP_PROJECT_ID }}/${{ vars.ARTIFACT_REGISTRY_REPO }}/${{ vars.ARTIFACT_REGISTRY_REPO }}:${{ steps.tag.outputs.tag }}
             ${{ vars.ARTIFACT_REGISTRY_REGION }}-docker.pkg.dev/${{ vars.GCP_PROJECT_ID }}/${{ vars.ARTIFACT_REGISTRY_REPO }}/${{ vars.ARTIFACT_REGISTRY_REPO }}:latest
