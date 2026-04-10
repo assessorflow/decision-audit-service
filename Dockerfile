@@ -1,5 +1,8 @@
 FROM python:3.12-slim AS base
 
+ARG PIP_INDEX_URL
+ENV PIP_INDEX_URL=${PIP_INDEX_URL}
+
 WORKDIR /app
 
 RUN groupadd --gid 1000 appuser && \
