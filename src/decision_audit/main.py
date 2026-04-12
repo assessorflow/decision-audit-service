@@ -41,7 +41,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 
     structlog.configure(
         wrapper_class=structlog.make_filtering_bound_logger(
-            structlog.get_level_from_name(settings.log_level)
+            getattr(structlog, settings.log_level.upper(), 20)
         ),
         processors=[
             structlog.contextvars.merge_contextvars,
@@ -120,6 +120,17 @@ def create_app() -> FastAPI:
     )
     app.include_router(write_router)
     app.include_router(read_router)
+
+    @app.get("/health")
+    async def health() -> dict[str, str]:
+        """Liveness probe endpoint for K8s."""
+        return {"status": "healthy"}
+
+    @app.get("/ready")
+    async def ready() -> dict[str, str]:
+        """Readiness probe endpoint for K8s."""
+        return {"status": "ready"}
+
     return app
 
 

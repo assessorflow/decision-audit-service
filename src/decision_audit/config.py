@@ -43,5 +43,5 @@ def get_settings() -> Settings:
         log_level=os.getenv("LOG_LEVEL", "INFO"),
         pubsub_ingest=os.getenv("PUBSUB_INGEST", "false").lower() == "true",
         pubsub_project_id=os.getenv("PUBSUB_PROJECT_ID", "assessorflow-local"),
-        pubsub_emulator_host=os.getenv("PUBSUB_EMULATOR_HOST", "localhost:18085"),
+        pubsub_emulator_host=os.getenv("PUBSUB_EMULATOR_HOST", ""),
     )
