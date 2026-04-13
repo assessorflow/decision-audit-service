@@ -31,7 +31,6 @@ class DecisionEntry:
     prompt_version: str | None = None
     model_id: str | None = None
     grounding_sources: list[str] | None = None
-    assessor_id: str | None = None
 
 
 @dataclass(frozen=True)
@@ -44,7 +43,6 @@ class TokenUsageEntry:
     tokens_input: int
     tokens_output: int
     cost_usd: Decimal
-    assessor_id: str | None = None
 
 
 @dataclass(frozen=True)

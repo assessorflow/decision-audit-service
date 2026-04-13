@@ -1,16 +1,14 @@
 FROM python:3.12-slim AS base
 
-ARG PIP_EXTRA_INDEX_URL
-ENV PIP_EXTRA_INDEX_URL=${PIP_EXTRA_INDEX_URL}
-
 WORKDIR /app
 
 RUN groupadd --gid 1000 appuser && \
     useradd --uid 1000 --gid 1000 --shell /bin/bash appuser
 
 COPY pyproject.toml .
-COPY src/ src/
 RUN pip install --no-cache-dir .
+
+COPY src/ src/
 
 USER appuser
 
