@@ -13,6 +13,7 @@ import structlog
 from fastapi import FastAPI
 
 from decision_audit.adapters.stub_store import StubAuditStore
+from decision_audit.api.health_routes import router as health_router
 from decision_audit.api.read_routes import router as read_router
 from decision_audit.api.write_routes import router as write_router
 from decision_audit.config import AuditAdapter, get_settings
@@ -78,6 +79,7 @@ def create_app() -> FastAPI:
     )
     app.include_router(write_router)
     app.include_router(read_router)
+    app.include_router(health_router)
     return app
 
 
