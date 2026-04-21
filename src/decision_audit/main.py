@@ -7,14 +7,12 @@ from __future__ import annotations
 
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
-import logging
 from typing import Any
 
 import structlog
 from fastapi import FastAPI
 
 from decision_audit.adapters.stub_store import StubAuditStore
-from decision_audit.api.health_routes import router as health_router
 from decision_audit.api.read_routes import router as read_router
 from decision_audit.api.write_routes import router as write_router
 from decision_audit.config import AuditAdapter, Settings, get_settings
@@ -43,7 +41,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 
     structlog.configure(
         wrapper_class=structlog.make_filtering_bound_logger(
-            logging.getLevelName(settings.log_level)
+            getattr(structlog, settings.log_level.upper(), 20)
         ),
         processors=[
             structlog.contextvars.merge_contextvars,
@@ -122,7 +120,17 @@ def create_app() -> FastAPI:
     )
     app.include_router(write_router)
     app.include_router(read_router)
-    app.include_router(health_router)
+
+    @app.get("/health")
+    async def health() -> dict[str, str]:
+        """Liveness probe endpoint for K8s."""
+        return {"status": "healthy"}
+
+    @app.get("/ready")
+    async def ready() -> dict[str, str]:
+        """Readiness probe endpoint for K8s."""
+        return {"status": "ready"}
+
     return app
 
 
