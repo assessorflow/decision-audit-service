@@ -27,6 +27,7 @@ class DecisionRequest(BaseModel):
     prompt_version: str | None = Field(None, max_length=100)
     model_id: str | None = Field(None, max_length=100)
     grounding_sources: list[str] | None = None
+    assessor_id: str | None = None
 
 
 class TokenUsageRequest(BaseModel):
@@ -38,6 +39,7 @@ class TokenUsageRequest(BaseModel):
     tokens_input: int = Field(..., ge=0)
     tokens_output: int = Field(..., ge=0)
     cost_usd: Decimal = Field(..., ge=0)
+    assessor_id: str | None = None
 
 
 class EvalAuditRequest(BaseModel):

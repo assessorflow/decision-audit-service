@@ -39,6 +39,7 @@ async def log_decision(body: DecisionRequest, request: Request) -> CreatedRespon
         prompt_version=body.prompt_version,
         model_id=body.model_id,
         grounding_sources=body.grounding_sources,
+        assessor_id=body.assessor_id,
     )
     record_id, created_at = await service.log_decision(entry)
     return CreatedResponse(id=record_id, created_at=created_at)
@@ -55,6 +56,7 @@ async def log_token_usage(body: TokenUsageRequest, request: Request) -> CreatedR
         tokens_input=body.tokens_input,
         tokens_output=body.tokens_output,
         cost_usd=body.cost_usd,
+        assessor_id=body.assessor_id,
     )
     record_id, created_at = await service.log_token_usage(entry)
     return CreatedResponse(id=record_id, created_at=created_at)

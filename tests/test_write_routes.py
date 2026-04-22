@@ -202,3 +202,96 @@ class TestLogEvaluationAudit:
         }
         resp = await client.post("/api/v1/evaluation-audit", json=payload)
         assert resp.status_code == 422
+
+
+# ---------------------------------------------------------------------------
+# V Phase 1b: assessor_id threading through the REST write path
+# ---------------------------------------------------------------------------
+
+
+class TestAssessorIdThreading:
+    """Covers REST ingress parity with the Pub/Sub subscriber for assessor_id."""
+
+    async def test_post_decisions_threads_assessor_id_from_request(
+        self, client: AsyncClient
+    ) -> None:
+        """V Phase 1b: assessor_id on POST /decisions body reaches DecisionEntry."""
+        service = client._transport.app.state.audit_service  # type: ignore[union-attr]
+        captured: list = []
+        original = service.log_decision
+
+        async def spy_log_decision(entry):
+            captured.append(entry)
+            return await original(entry)
+
+        service.log_decision = spy_log_decision  # type: ignore[method-assign]
+
+        assessor_uuid = "11111111-2222-3333-4444-555555555555"
+        payload = {**SAMPLE_DECISION_PAYLOAD, "assessor_id": assessor_uuid}
+
+        resp = await client.post("/api/v1/decisions", json=payload)
+        assert resp.status_code == 201
+        assert len(captured) == 1
+        assert captured[0].assessor_id == assessor_uuid
+
+    async def test_post_decisions_allows_null_assessor_id(
+        self, client: AsyncClient
+    ) -> None:
+        """V Phase 1b: omitting assessor_id defaults to None without error."""
+        service = client._transport.app.state.audit_service  # type: ignore[union-attr]
+        captured: list = []
+        original = service.log_decision
+
+        async def spy_log_decision(entry):
+            captured.append(entry)
+            return await original(entry)
+
+        service.log_decision = spy_log_decision  # type: ignore[method-assign]
+
+        # SAMPLE_DECISION_PAYLOAD has no assessor_id
+        resp = await client.post("/api/v1/decisions", json=SAMPLE_DECISION_PAYLOAD)
+        assert resp.status_code == 201
+        assert len(captured) == 1
+        assert captured[0].assessor_id is None
+
+    async def test_post_token_usage_threads_assessor_id_from_request(
+        self, client: AsyncClient
+    ) -> None:
+        """V Phase 1b: assessor_id on POST /token-usage body reaches TokenUsageEntry."""
+        service = client._transport.app.state.audit_service  # type: ignore[union-attr]
+        captured: list = []
+        original = service.log_token_usage
+
+        async def spy_log_token_usage(entry):
+            captured.append(entry)
+            return await original(entry)
+
+        service.log_token_usage = spy_log_token_usage  # type: ignore[method-assign]
+
+        assessor_uuid = "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee"
+        payload = {**SAMPLE_TOKEN_USAGE_PAYLOAD, "assessor_id": assessor_uuid}
+
+        resp = await client.post("/api/v1/token-usage", json=payload)
+        assert resp.status_code == 201
+        assert len(captured) == 1
+        assert captured[0].assessor_id == assessor_uuid
+
+    async def test_post_token_usage_allows_null_assessor_id(
+        self, client: AsyncClient
+    ) -> None:
+        """V Phase 1b: omitting assessor_id defaults to None without error."""
+        service = client._transport.app.state.audit_service  # type: ignore[union-attr]
+        captured: list = []
+        original = service.log_token_usage
+
+        async def spy_log_token_usage(entry):
+            captured.append(entry)
+            return await original(entry)
+
+        service.log_token_usage = spy_log_token_usage  # type: ignore[method-assign]
+
+        # SAMPLE_TOKEN_USAGE_PAYLOAD has no assessor_id
+        resp = await client.post("/api/v1/token-usage", json=SAMPLE_TOKEN_USAGE_PAYLOAD)
+        assert resp.status_code == 201
+        assert len(captured) == 1
+        assert captured[0].assessor_id is None
