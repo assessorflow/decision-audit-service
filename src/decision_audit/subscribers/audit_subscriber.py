@@ -48,6 +48,7 @@ class AuditSubscriberHandler:
             prompt_version=payload.get("prompt_version"),
             model_id=payload.get("model_id"),
             grounding_sources=payload.get("grounding_sources"),
+            assessor_id=payload.get("assessor_id"),
         )
         record_id, created_at = await self._service.log_decision(entry)
         logger.info(
@@ -68,6 +69,7 @@ class AuditSubscriberHandler:
             tokens_input=payload["tokens_input"],
             tokens_output=payload["tokens_output"],
             cost_usd=Decimal(str(payload["cost_usd"])),
+            assessor_id=payload.get("assessor_id"),
         )
         record_id, created_at = await self._service.log_token_usage(entry)
         logger.info(

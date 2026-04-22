@@ -160,3 +160,61 @@ async def test_malformed_payload_raises_validation_error(stub_store: StubAuditSt
 
     with pytest.raises((ValueError, KeyError)):
         await handler.handle_decision_event({"bad": "data"}, {})
+
+
+# ---------------------------------------------------------------------------
+# V Phase 1: assessor_id threading from Pub/Sub payload into domain entries
+# ---------------------------------------------------------------------------
+
+@pytest.mark.asyncio
+async def test_handle_decision_event_threads_assessor_id_from_payload(
+    stub_store: StubAuditStore,
+) -> None:
+    """V Phase 1: assessor_id on the decision payload reaches DecisionEntry."""
+    from decision_audit.subscribers.audit_subscriber import AuditSubscriberHandler
+
+    service = AuditService(stub_store)
+    captured: list = []
+    original = service.log_decision
+
+    async def spy_log_decision(entry):
+        captured.append(entry)
+        return await original(entry)
+
+    service.log_decision = spy_log_decision  # type: ignore[method-assign]
+
+    handler = AuditSubscriberHandler(service)
+    assessor_uuid = "11111111-2222-3333-4444-555555555555"
+    payload = {**SAMPLE_DECISION_PAYLOAD, "assessor_id": assessor_uuid}
+
+    await handler.handle_decision_event(payload, {})
+
+    assert len(captured) == 1
+    assert captured[0].assessor_id == assessor_uuid
+
+
+@pytest.mark.asyncio
+async def test_handle_token_usage_event_threads_assessor_id_from_payload(
+    stub_store: StubAuditStore,
+) -> None:
+    """V Phase 1: assessor_id on the token-usage payload reaches TokenUsageEntry."""
+    from decision_audit.subscribers.audit_subscriber import AuditSubscriberHandler
+
+    service = AuditService(stub_store)
+    captured: list = []
+    original = service.log_token_usage
+
+    async def spy_log_token_usage(entry):
+        captured.append(entry)
+        return await original(entry)
+
+    service.log_token_usage = spy_log_token_usage  # type: ignore[method-assign]
+
+    handler = AuditSubscriberHandler(service)
+    assessor_uuid = "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee"
+    payload = {**SAMPLE_TOKEN_PAYLOAD, "assessor_id": assessor_uuid}
+
+    await handler.handle_token_usage_event(payload, {})
+
+    assert len(captured) == 1
+    assert captured[0].assessor_id == assessor_uuid
